@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("USER") // ADMIN, USER
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  progress  UserBookProgress[]
+  tags      Tag[]
+}
+
+model Book {
+  id        String   @id @default(uuid())
+  title     String
+  author    String?
+  path      String   @unique
+  coverPath String?
+  format    String   // EPUB, PDF
+  addedAt   DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tags      Tag[]
+  progress  UserBookProgress[]
+}
+
+model Tag {
+  id     String @id @default(uuid())
+  name   String
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  books  Book[]
+
+  @@unique([name, userId])
+}
+
+model UserBookProgress {
+  id        String   @id @default(uuid())
+  userId    String
+  bookId    String
+  progress  String   // JSON string for cfi or page number
+  lastRead  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  book      Book     @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId])
+}
