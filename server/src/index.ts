@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import bookRoutes from './routes/books.js';
 import userRoutes from './routes/users.js';
 import tagRoutes from './routes/tags.js';
+import agentRoutes from './routes/agent.js';
 import { initializeScanner } from './utils/scanner.js';
 
 app.use(cors());
@@ -20,6 +21,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tags', tagRoutes);
+app.use('/api/agent', agentRoutes);
 
 initializeScanner();
 
