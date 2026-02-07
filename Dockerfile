@@ -35,4 +35,4 @@ ENV NODE_ENV=production
 EXPOSE 3001
 
 # Run migrations and start server
-CMD ["sh", "-c", "npx prisma db push && node dist/index.js"]
+CMD ["sh", "-c", "npx prisma db push && npx prisma db seed && node dist/index.js"]
