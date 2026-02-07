@@ -22,7 +22,7 @@ router.get('/', authenticateToken, async (req, res) => {
 // Get book details
 router.get('/:id', authenticateToken, async (req, res) => {
     const book = await prisma.book.findUnique({
-        where: { id: req.params.id },
+        where: { id: req.params.id as string },
         include: {
             tags: {
                 where: { userId: (req as any).user.id }
@@ -36,7 +36,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
 // Stream book content
 router.get('/:id/content', authenticateToken, async (req, res) => {
     const book = await prisma.book.findUnique({
-        where: { id: req.params.id },
+        where: { id: req.params.id as string },
     });
     if (!book) return res.status(404).json({ error: 'Book not found' });
 
@@ -56,7 +56,7 @@ router.get('/:id/content', authenticateToken, async (req, res) => {
 // Get book cover
 router.get('/:id/cover', authenticateToken, async (req, res) => {
     const book = await prisma.book.findUnique({
-        where: { id: req.params.id },
+        where: { id: req.params.id as string },
     });
     if (!book || !book.coverPath) return res.status(404).send('Cover not found');
 

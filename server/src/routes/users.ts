@@ -30,9 +30,9 @@ router.post('/', authenticateToken, isAdmin, async (req, res) => {
 // Delete user (Admin only)
 router.delete('/:id', authenticateToken, isAdmin, async (req, res) => {
     try {
-        await prisma.user.delete({ where: { id: req.params.id } });
+        await prisma.user.delete({ where: { id: req.params.id as string } });
         res.json({ success: true });
-    } catch (e) {
+    } catch (e: any) {
         res.status(500).json({ error: 'Failed to delete user' });
     }
 });

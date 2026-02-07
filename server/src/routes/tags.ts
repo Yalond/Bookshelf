@@ -23,7 +23,7 @@ router.post('/', authenticateToken, async (req: any, res) => {
             }
         });
         res.json(tag);
-    } catch (e) {
+    } catch (e: any) {
         // Check for unique constraint violation
         if (e.code === 'P2002') {
             // Tag likely exists for this user, try to find it
@@ -57,7 +57,7 @@ router.post('/book/:bookId', authenticateToken, async (req: any, res) => {
             },
         });
         res.json(book);
-    } catch (e) {
+    } catch (e: any) {
         res.status(500).json({ error: 'Failed to add tag to book' });
     }
 });
@@ -82,7 +82,7 @@ router.delete('/book/:bookId/:tagId', authenticateToken, async (req: any, res) =
             }
         });
         res.json(book);
-    } catch (e) {
+    } catch (e: any) {
         res.status(500).json({ error: 'Failed to remove tag from book' });
     }
 });
@@ -97,7 +97,7 @@ router.delete('/:id', authenticateToken, async (req: any, res) => {
             }
         });
         res.json({ success: true });
-    } catch (e) {
+    } catch (e: any) {
         res.status(500).json({ error: 'Failed to delete tag' });
     }
 });
