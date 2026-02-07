@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  app:
+    container_name: book-library
+    build: .
+    ports:
+      - "3001:3001"
+    volumes:
+      # Mount directory for books
+      - ./library:/app/server/books
+      # Mount directory for covers
+      - ./covers:/app/server/covers
+      # Mount directory for database (sqlite)
+      - ./data:/app/data
+    environment:
+      - DATABASE_URL=file:/app/data/dev.db
+      - PORT=3001
+      - JWT_SECRET=${JWT_SECRET:-changeme}
+    restart: unless-stopped
