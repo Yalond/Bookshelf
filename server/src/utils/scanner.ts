@@ -101,6 +101,9 @@ export const initializeScanner = () => {
     const watcher = chokidar.watch(libraryPath, {
         ignored: /(^|[\/\\])\../, // ignore dotfiles
         persistent: true,
+        usePolling: true,
+        interval: 2000,
+        binaryInterval: 2000,
     });
 
     watcher
