@@ -18,6 +18,9 @@ RUN npm run build
 # Stage 3: Production Runtime
 FROM node:20-alpine
 WORKDIR /app
+# Install OpenSSL for Prisma
+RUN apk add --no-cache openssl
+
 # Copy built client assets
 COPY --from=client-builder /app/client/dist ./client/dist
 
