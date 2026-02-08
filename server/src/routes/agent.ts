@@ -34,12 +34,29 @@ router.get('/schema', (req, res) => {
                 response: "Array of book objects with id, title, author, format, coverPath, tags"
             },
             {
+                method: "GET",
+                path: "/api/agent/books/:id",
+                description: "Get a single book by ID with its tags",
+                authentication: true,
+                parameters: { id: "Book UUID" },
+                response: "Book object with id, title, author, format, coverPath, tags"
+            },
+            {
                 method: "DELETE",
                 path: "/api/agent/books/:id",
                 description: "Delete a book by ID. Admin only.",
                 authentication: true,
                 adminOnly: true,
                 parameters: { id: "Book UUID" }
+            },
+            {
+                method: "POST",
+                path: "/api/agent/books",
+                description: "Add a new book by uploading file content. Admin only.",
+                authentication: true,
+                adminOnly: true,
+                body: { filename: "Name of the file (e.g. 'mybook.epub')", content: "Base64-encoded file content" },
+                response: "Created book object"
             },
             {
                 method: "POST",
@@ -133,6 +150,26 @@ router.get('/books', authenticateToken, async (req: any, res) => {
     }
 });
 
+// Get a single book by ID
+router.get('/books/:id', authenticateToken, async (req: any, res) => {
+    try {
+        const book = await prisma.book.findUnique({
+            where: { id: req.params.id as string },
+            include: {
+                tags: {
+                    where: { userId: req.user.id }
+                }
+            }
+        });
+        if (!book) {
+            return res.status(404).json({ error: 'Book not found' });
+        }
+        res.json(book);
+    } catch (e: any) {
+        res.status(500).json({ error: 'Failed to fetch book', details: e.message });
+    }
+});
+
 // Delete a book (Admin only)
 router.delete('/books/:id', authenticateToken, isAdmin, async (req: any, res) => {
     try {
@@ -177,6 +214,44 @@ router.post('/books/scan', authenticateToken, isAdmin, async (req: any, res) => 
         res.json({ success: true, message: `Scanned: ${absolutePath}` });
     } catch (e: any) {
         res.status(500).json({ error: 'Failed to scan file', details: e.message });
+    }
+});
+
+// Add a book by uploading content (Admin only)
+router.post('/books', authenticateToken, isAdmin, async (req: any, res) => {
+    const { filename, content } = req.body;
+
+    if (!filename || !content) {
+        return res.status(400).json({ error: 'filename and content are required' });
+    }
+
+    const ext = path.extname(filename).toLowerCase();
+    if (!['.epub', '.pdf'].includes(ext)) {
+        return res.status(400).json({ error: 'Only .epub and .pdf files are supported' });
+    }
+
+    const libraryPath = process.env.LIBRARY_PATH || './books';
+    if (!fs.existsSync(libraryPath)) {
+        fs.mkdirSync(libraryPath, { recursive: true });
+    }
+
+    const filePath = path.join(libraryPath, filename);
+
+    try {
+        // Decode base64 and write file
+        const buffer = Buffer.from(content, 'base64');
+        fs.writeFileSync(filePath, buffer);
+
+        // Scan the file to add it to the database
+        await scanFile(filePath);
+
+        // Fetch the created book
+        const relativePath = path.relative(libraryPath, filePath);
+        const book = await prisma.book.findUnique({ where: { path: relativePath } });
+
+        res.json({ success: true, book });
+    } catch (e: any) {
+        res.status(500).json({ error: 'Failed to add book', details: e.message });
     }
 });
 
