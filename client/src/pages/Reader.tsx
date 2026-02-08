@@ -57,6 +57,18 @@ export const Reader = () => {
             rendition.themes.override('color', '#1f2937');
             rendition.themes.override('background', '#ffffff');
         }
+
+        // Disable hover effects on all elements
+        rendition.themes.default({
+            '*:hover': {
+                'background-color': 'inherit !important',
+                'color': 'inherit !important'
+            },
+            'p:hover, span:hover, div:hover, a:hover': {
+                'background-color': 'transparent !important',
+                'color': 'inherit !important'
+            }
+        });
     };
 
     // Initialize EPUB reader
