@@ -50,25 +50,34 @@ export const Reader = () => {
     const applyTheme = (rendition: any, isDark: boolean) => {
         if (!rendition) return;
 
-        if (isDark) {
-            rendition.themes.override('color', '#e5e7eb');
-            rendition.themes.override('background', '#1f2937');
-        } else {
-            rendition.themes.override('color', '#1f2937');
-            rendition.themes.override('background', '#ffffff');
-        }
+        const textColor = isDark ? '#e5e7eb' : '#1f2937';
+        const bgColor = isDark ? '#1f2937' : '#ffffff';
 
-        // Disable hover effects on all elements
-        rendition.themes.default({
+        rendition.themes.override('color', textColor);
+        rendition.themes.override('background', bgColor);
+
+        // Register a theme with explicit hover rules to prevent color changes
+        rendition.themes.register('custom', {
+            'body': {
+                'color': `${textColor} !important`,
+                'background': `${bgColor} !important`
+            },
+            '*': {
+                'color': `${textColor} !important`
+            },
             '*:hover': {
-                'background-color': 'inherit !important',
-                'color': 'inherit !important'
+                'background-color': `${bgColor} !important`,
+                'color': `${textColor} !important`
+            },
+            'p, span, div, a, h1, h2, h3, h4, h5, h6, li, td, th': {
+                'color': `${textColor} !important`
             },
             'p:hover, span:hover, div:hover, a:hover': {
                 'background-color': 'transparent !important',
-                'color': 'inherit !important'
+                'color': `${textColor} !important`
             }
         });
+        rendition.themes.select('custom');
     };
 
     // Initialize EPUB reader
