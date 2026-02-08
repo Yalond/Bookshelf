@@ -142,6 +142,15 @@ router.get('/schema', (req, res) => {
                 authentication: true,
                 adminOnly: true,
                 parameters: { id: "User UUID" }
+            },
+            {
+                method: "PATCH",
+                path: "/api/agent/users/:id",
+                description: "Update user role or password. Admin only.",
+                authentication: true,
+                adminOnly: true,
+                parameters: { id: "User UUID" },
+                body: { role: "USER or ADMIN (optional)", password: "new password (optional)" }
             }
         ],
         examples: {
@@ -168,6 +177,11 @@ router.get('/schema', (req, res) => {
                 contentType: "application/json",
                 headers: { Authorization: "Bearer eyJ..." },
                 body: { tagName: "favorites" }
+            },
+            updateUser: {
+                request: "PATCH /api/agent/users/{userId}",
+                headers: { Authorization: "Bearer eyJ..." },
+                body: { role: "ADMIN", password: "new-secure-password" }
             }
         }
     };
@@ -413,6 +427,33 @@ router.delete('/users/:id', authenticateToken, isAdmin, async (req: any, res) =>
         res.json({ success: true });
     } catch (e: any) {
         res.status(500).json({ error: 'Failed to delete user', details: e.message });
+    }
+});
+
+// Update user (Admin only)
+router.patch('/users/:id', authenticateToken, isAdmin, async (req: any, res) => {
+    const { role, password } = req.body;
+    const userId = req.params.id as string;
+
+    try {
+        const updateData: any = {};
+        if (role) updateData.role = role;
+        if (password) {
+            updateData.password = await bcrypt.hash(password, 10);
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({ error: 'No update data provided' });
+        }
+
+        const user = await prisma.user.update({
+            where: { id: userId },
+            data: updateData,
+        });
+
+        res.json({ id: user.id, username: user.username, role: user.role });
+    } catch (e: any) {
+        res.status(500).json({ error: 'Failed to update user', details: e.message });
     }
 });
 

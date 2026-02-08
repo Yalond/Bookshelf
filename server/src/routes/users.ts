@@ -27,13 +27,30 @@ router.post('/', authenticateToken, isAdmin, async (req, res) => {
     }
 });
 
-// Delete user (Admin only)
-router.delete('/:id', authenticateToken, isAdmin, async (req, res) => {
+// Update user (Admin only)
+router.patch('/:id', authenticateToken, isAdmin, async (req, res) => {
+    const { role, password } = req.body;
+    const userId = req.params.id as string;
+
     try {
-        await prisma.user.delete({ where: { id: req.params.id as string } });
-        res.json({ success: true });
+        const updateData: any = {};
+        if (role) updateData.role = role;
+        if (password) {
+            updateData.password = await bcrypt.hash(password, 10);
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({ error: 'No update data provided' });
+        }
+
+        const user = await prisma.user.update({
+            where: { id: userId },
+            data: updateData,
+        });
+
+        res.json({ id: user.id, username: user.username, role: user.role });
     } catch (e: any) {
-        res.status(500).json({ error: 'Failed to delete user' });
+        res.status(500).json({ error: 'Failed to update user', details: e.message });
     }
 });
 
