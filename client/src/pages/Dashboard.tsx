@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/api';
 import { Link } from 'react-router-dom';
 import { useThemeStore } from '../store/theme';
@@ -12,6 +12,10 @@ export const Dashboard = () => {
     const logout = useAuthStore((state) => state.logout);
     const [isManageTagsOpen, setIsManageTagsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState('');
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const queryClient = useQueryClient();
 
     const { data: books, isLoading } = useQuery<Book[]>({
         queryKey: ['books'],
@@ -42,6 +46,58 @@ export const Dashboard = () => {
         });
     }, [books, searchQuery]);
 
+    const handleUploadClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        setIsUploading(true);
+        const totalFiles = files.length;
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            setUploadProgress(`Uploading ${i + 1}/${totalFiles}: ${file.name}`);
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                await api.post('/agent/books', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+                successCount++;
+            } catch (error: any) {
+                console.error(`Failed to upload ${file.name}:`, error);
+                errorCount++;
+            }
+        }
+
+        // Clear file input
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+
+        setIsUploading(false);
+        setUploadProgress('');
+
+        // Refresh book list
+        queryClient.invalidateQueries({ queryKey: ['books'] });
+
+        // Show summary
+        if (errorCount === 0) {
+            alert(`Successfully uploaded ${successCount} book(s)!`);
+        } else {
+            alert(`Uploaded ${successCount} book(s), ${errorCount} failed.`);
+        }
+    };
+
     if (isLoading) return <div className="flex min-h-screen items-center justify-center p-8 text-xl dark:text-white">Loading library...</div>;
 
     return (
@@ -71,6 +127,22 @@ export const Dashboard = () => {
                     </div>
 
                     <div className="flex flex-shrink-0 items-center gap-3">
+                        {/* Hidden file input */}
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            accept=".epub,.pdf"
+                            multiple
+                            className="hidden"
+                        />
+                        <button
+                            onClick={handleUploadClick}
+                            disabled={isUploading}
+                            className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {isUploading ? '📤 Uploading...' : '📤 Upload'}
+                        </button>
                         <Link
                             to="/admin"
                             className="inline-flex items-center rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -98,6 +170,13 @@ export const Dashboard = () => {
                     </div>
                 </header>
 
+                {/* Upload Progress Bar */}
+                {isUploading && (
+                    <div className="mb-4 p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                        <p className="text-sm text-blue-700 dark:text-blue-300">{uploadProgress}</p>
+                    </div>
+                )}
+
                 <ManageTagsModal isOpen={isManageTagsOpen} onClose={() => setIsManageTagsOpen(false)} />
 
                 {filteredBooks.length > 0 ? (
@@ -109,7 +188,7 @@ export const Dashboard = () => {
                 ) : (
                     <div className="mt-20 text-center">
                         <h3 className="text-lg font-medium text-gray-900 dark:text-white">No books found</h3>
-                        <p className="mt-1 text-gray-500 dark:text-gray-400">Your library is empty. Go to Admin to add books.</p>
+                        <p className="mt-1 text-gray-500 dark:text-gray-400">Your library is empty. Click Upload to add books.</p>
                     </div>
                 )}
             </div>
