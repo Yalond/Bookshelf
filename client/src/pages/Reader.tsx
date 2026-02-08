@@ -4,6 +4,7 @@ import ePub from 'epubjs';
 import { Document, Page, pdfjs } from 'react-pdf';
 import api from '../lib/api';
 import { useQuery } from '@tanstack/react-query';
+import { useThemeStore } from '../store/theme';
 
 // Configure PDF worker
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -20,6 +21,7 @@ interface Book {
 export const Reader = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const { theme, toggleTheme } = useThemeStore();
     const [numPages, setNumPages] = useState<number>(0);
     const [pageNumber, setPageNumber] = useState(1);
     const [epubData, setEpubData] = useState<ArrayBuffer | null>(null);
@@ -44,6 +46,19 @@ export const Reader = () => {
         }
     }, [book, id]);
 
+    // Apply theme to EPUB rendition
+    const applyTheme = (rendition: any, isDark: boolean) => {
+        if (!rendition) return;
+
+        if (isDark) {
+            rendition.themes.override('color', '#e5e7eb');
+            rendition.themes.override('background', '#1f2937');
+        } else {
+            rendition.themes.override('color', '#1f2937');
+            rendition.themes.override('background', '#ffffff');
+        }
+    };
+
     // Initialize EPUB reader
     useEffect(() => {
         if (!epubData || !viewerRef.current || book?.format !== 'EPUB') return;
@@ -63,6 +78,9 @@ export const Reader = () => {
                 allowScriptedContent: true,
             });
             renditionRef.current = rendition;
+
+            // Apply initial theme
+            applyTheme(rendition, theme === 'dark');
 
             // Load initial location
             api.get(`/books/${id}/progress`).then((res) => {
@@ -85,6 +103,13 @@ export const Reader = () => {
             }
         };
     }, [epubData, book?.format, id]);
+
+    // Update theme when it changes
+    useEffect(() => {
+        if (renditionRef.current) {
+            applyTheme(renditionRef.current, theme === 'dark');
+        }
+    }, [theme]);
 
     // Fetch PDF progress
     useEffect(() => {
@@ -132,10 +157,16 @@ export const Reader = () => {
                     Back
                 </button>
                 <span className="font-bold">{book.title}</span>
-                <div className="w-16"></div>
+                <button
+                    onClick={toggleTheme}
+                    className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600"
+                    title="Toggle theme"
+                >
+                    {theme === 'light' ? '🌙' : '☀️'}
+                </button>
             </div>
 
-            <div className="flex-1 relative overflow-hidden bg-gray-100">
+            <div className={`flex-1 relative overflow-hidden ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'}`}>
                 {book.format === 'EPUB' ? (
                     <div className="h-full relative">
                         <div ref={viewerRef} className="h-full w-full" />
@@ -178,3 +209,4 @@ export const Reader = () => {
         </div>
     );
 };
+
