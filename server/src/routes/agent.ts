@@ -79,12 +79,15 @@ router.get('/schema', (req, res) => {
             {
                 method: "POST",
                 path: "/api/agent/books",
-                description: "Add a new book by uploading a file. Admin only. Use multipart/form-data.",
+                description: "Add a new book by uploading a file. Admin only.",
                 authentication: true,
                 adminOnly: true,
                 contentType: "multipart/form-data",
-                body: { file: "The ebook file (.epub or .pdf)" },
-                response: "Created book object"
+                formField: "file",
+                acceptedFormats: [".epub", ".pdf"],
+                instructions: "Send a POST request with Content-Type: multipart/form-data. Include the file in a form field named 'file'. The original filename will be preserved.",
+                curlExample: "curl -X POST '/api/agent/books' -H 'Authorization: Bearer <token>' -F 'file=@/path/to/book.epub'",
+                response: "{ success: true, book: { id, title, author, format, ... } }"
             },
             {
                 method: "POST",
@@ -144,6 +147,7 @@ router.get('/schema', (req, res) => {
         examples: {
             login: {
                 request: "POST /api/auth/login",
+                contentType: "application/json",
                 body: { username: "admin", password: "admin" },
                 response: { token: "eyJ...", user: { id: "...", username: "admin", role: "ADMIN" } }
             },
@@ -151,8 +155,17 @@ router.get('/schema', (req, res) => {
                 request: "GET /api/agent/books",
                 headers: { Authorization: "Bearer eyJ..." }
             },
+            uploadBook: {
+                request: "POST /api/agent/books",
+                contentType: "multipart/form-data",
+                headers: { Authorization: "Bearer eyJ..." },
+                formData: { file: "<binary file data>" },
+                note: "Use form field 'file' to send the ebook. Accepted formats: .epub, .pdf",
+                curlExample: "curl -X POST 'http://host:3001/api/agent/books' -H 'Authorization: Bearer TOKEN' -F 'file=@mybook.epub'"
+            },
             addTagToBook: {
                 request: "POST /api/agent/books/{bookId}/tags",
+                contentType: "application/json",
                 headers: { Authorization: "Bearer eyJ..." },
                 body: { tagName: "favorites" }
             }
