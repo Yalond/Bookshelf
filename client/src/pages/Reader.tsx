@@ -123,7 +123,7 @@ export const Reader = () => {
 
     if (!book) return <div>Loading...</div>;
 
-    const url = `http://localhost:3001/api/books/${id}/content?token=${localStorage.getItem('token')}`;
+    const url = `/api/books/${id}/content?token=${localStorage.getItem('token')}`;
 
     return (
         <div className="h-screen w-screen flex flex-col">

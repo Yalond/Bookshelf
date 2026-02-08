@@ -21,7 +21,7 @@ export const BookCard = ({ book }: BookCardProps) => {
     // Construct cover URL with auth token
     const token = localStorage.getItem('token');
     const coverUrl = book.coverPath
-        ? `http://localhost:3001/api/books/${book.id}/cover?token=${token}`
+        ? `/api/books/${book.id}/cover?token=${token}`
         : null;
 
     return (
