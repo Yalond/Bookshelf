@@ -5,6 +5,33 @@ import { authenticateToken, isAdmin } from '../middleware/auth.js';
 import { scanFile, removeFile } from '../utils/scanner.js';
 import path from 'path';
 import fs from 'fs';
+import multer from 'multer';
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        const libraryPath = process.env.LIBRARY_PATH || './books';
+        if (!fs.existsSync(libraryPath)) {
+            fs.mkdirSync(libraryPath, { recursive: true });
+        }
+        cb(null, libraryPath);
+    },
+    filename: (req, file, cb) => {
+        cb(null, file.originalname);
+    }
+});
+
+const upload = multer({
+    storage,
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        if (['.epub', '.pdf'].includes(ext)) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only .epub and .pdf files are supported'));
+        }
+    }
+});
 
 const router = express.Router();
 
@@ -52,10 +79,11 @@ router.get('/schema', (req, res) => {
             {
                 method: "POST",
                 path: "/api/agent/books",
-                description: "Add a new book by uploading file content. Admin only.",
+                description: "Add a new book by uploading a file. Admin only. Use multipart/form-data.",
                 authentication: true,
                 adminOnly: true,
-                body: { filename: "Name of the file (e.g. 'mybook.epub')", content: "Base64-encoded file content" },
+                contentType: "multipart/form-data",
+                body: { file: "The ebook file (.epub or .pdf)" },
                 response: "Created book object"
             },
             {
@@ -217,31 +245,16 @@ router.post('/books/scan', authenticateToken, isAdmin, async (req: any, res) => 
     }
 });
 
-// Add a book by uploading content (Admin only)
-router.post('/books', authenticateToken, isAdmin, async (req: any, res) => {
-    const { filename, content } = req.body;
-
-    if (!filename || !content) {
-        return res.status(400).json({ error: 'filename and content are required' });
+// Add a book by uploading a file (Admin only)
+router.post('/books', authenticateToken, isAdmin, upload.single('file'), async (req: any, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded. Send file as multipart/form-data with field name "file"' });
     }
 
-    const ext = path.extname(filename).toLowerCase();
-    if (!['.epub', '.pdf'].includes(ext)) {
-        return res.status(400).json({ error: 'Only .epub and .pdf files are supported' });
-    }
-
+    const filePath = req.file.path;
     const libraryPath = process.env.LIBRARY_PATH || './books';
-    if (!fs.existsSync(libraryPath)) {
-        fs.mkdirSync(libraryPath, { recursive: true });
-    }
-
-    const filePath = path.join(libraryPath, filename);
 
     try {
-        // Decode base64 and write file
-        const buffer = Buffer.from(content, 'base64');
-        fs.writeFileSync(filePath, buffer);
-
         // Scan the file to add it to the database
         await scanFile(filePath);
 
@@ -251,6 +264,10 @@ router.post('/books', authenticateToken, isAdmin, async (req: any, res) => {
 
         res.json({ success: true, book });
     } catch (e: any) {
+        // Clean up uploaded file on error
+        if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+        }
         res.status(500).json({ error: 'Failed to add book', details: e.message });
     }
 });
