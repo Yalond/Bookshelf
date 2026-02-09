@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
 
 dotenv.config();
 
@@ -13,6 +14,19 @@ import userRoutes from './routes/users.js';
 import tagRoutes from './routes/tags.js';
 import agentRoutes from './routes/agent.js';
 import { initializeScanner } from './utils/scanner.js';
+
+
+const BOOKS_DIR = process.env.BOOKS_DIR || './library';
+const COVERS_DIR = process.env.COVERS_DIR || './covers';
+const DATA_DIR = process.env.DATA_DIR || './data';
+
+function ensureDirectoryExists(dir: string) {
+    if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir);
+    }
+}
+
+[BOOKS_DIR, COVERS_DIR, DATA_DIR].forEach(ensureDirectoryExists);
 
 app.use(cors());
 app.use(express.json());

@@ -6,6 +6,10 @@ build/
 coverage/
 .vscode/
 *.log
-data/
 covers/
+server/prisma/dev.db
+server/books
+server/covers
+data/
 library/
+
