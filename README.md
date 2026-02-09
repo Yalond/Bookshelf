@@ -1,56 +1,102 @@
 # Self-Hosted Ebook Library
 
-A comprehensive, self-hosted web application for managing and reading your ebook collection.
+A premium, self-hosted web application for managing and reading your ebook collection (EPUB and PDF).
 
 ## Features
 
--   **Library Management**: Upload and organize your EPUB and PDF collection.
--   **Reading**: Built-in reader for EPUBs, with progress tracking.
--   **User Management**: Multi-user support with admin controls.
--   **Tagging**: Per-user tagging system with advanced search (`@tag` support).
--   **Dark Mode**: Sleek UI with dark/light mode toggle.
+-   **Library Management**: Easily upload and organize your collection.
+-   **Multi-Format Reading**: Integrated high-quality reader for EPUBs and PDFs.
+-   **User Management**: Full control over user accounts, roles, and security.
+-   **Tagging & Search**: Personalize your library with tags and find books instantly with advanced search (`@tag` filter supported).
+-   **Agent API**: Self-describing API for agentic LLMs to interact with your library.
+-   **Responsive & Dark Mode**: A stunning UI that feels like a native app on any device.
 
-## Quick Start (Docker)
+---
 
-The easiest way to run the library is using Docker.
+## 🚀 Quick Start (Docker)
 
-1.  **Prerequisites**: Ensure you have [Docker](https://www.docker.com/) and `docker-compose` installed.
-2.  **Run**:
+The fastest and most reliable way to get up and running.
+
+1.  **Run with Docker Compose**:
     ```bash
-    docker-compose up -d
+    docker-compose up -d --build
     ```
-3.  **Access**: Open your browser at `http://localhost:3001`.
-4.  **Login**: Use the default credentials:
+2.  **Access**: Open `http://localhost:3001`
+3.  **Default Credentials**:
     -   Username: `admin`
     -   Password: `admin`
 
-### Customizing the Books Directory
-
-By default, books are stored in a `./library` folder created in the project directory. To use your own existing books folder:
-
-1.  Create a `.env` file in the project root (or set the variable in your shell):
+### Customizing Your Library Path
+To mount an existing books folder:
+1.  Create a `.env` file in the root project directory:
     ```bash
-    BOOKS_DIR=/path/to/your/books
+    BOOKS_DIR=/path/to/my/ebooks
     ```
-2.  Run `docker-compose up -d` again.
+2.  Restart the container: `docker-compose up -d`.
 
-### Data Persistence
+---
 
--   **Books**: Stored in `./library` (or your custom `BOOKS_DIR`).
--   **Covers**: Stored in `./covers`.
--   **Database**: SQLite database stored in `./data/dev.db`.
+## 🛠️ Local Development (Non-Docker)
 
-## Development
+Follow these steps to run the application directly on your machine for development.
 
-1.  **Server**:
-    ```bash
-    cd server
-    npm install
-    npm run dev
-    ```
-2.  **Client**:
-    ```bash
-    cd client
-    npm install
-    npm run dev
-    ```
+### 1. Prerequisites
+- **Node.js**: Version 20 or higher.
+- **npm**: Version 10 or higher.
+
+### 2. Dependency Installation
+Install dependencies for both the server and the client:
+```bash
+# From the root project directory
+cd server && npm install
+cd ../client && npm install
+```
+
+### 3. Database Setup (Prisma)
+The application uses SQLite for easy setup. You need to initialize the database schema and seed the default admin account.
+
+```bash
+cd server
+
+# Initialize/Sync database schema
+npx prisma db push
+
+# Seed the default admin user (admin/admin)
+npx prisma db seed
+```
+
+### 4. Configuration
+Create a `.env` file in the `server` directory (if not already present):
+```env
+PORT=3001
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your-secure-secret-key"
+LIBRARY_PATH="./books"
+```
+
+### 5. Running the Application
+You will need two terminal windows:
+
+**Terminal 1: Server**
+```bash
+cd server
+npm run dev
+```
+
+**Terminal 2: Client**
+```bash
+cd client
+npm run dev
+```
+
+The application will be available at `http://localhost:5173`. The backend API runs on `http://localhost:3001`.
+
+---
+
+## 🛡️ Data Persistence
+To ensure your data is safe:
+-   **Books**: `./library` (Docker) or `./server/books` (Local).
+-   **Covers**: `./covers` (Docker) or `./server/covers` (Local).
+-   **Database**: `./data` (Docker, volume-mounted) or `./server/prisma/dev.db` (Local).
+
+*Note: The database in `/data` is excluded from git to prevent conflicts.*
